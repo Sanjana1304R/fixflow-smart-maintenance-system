@@ -198,6 +198,16 @@ body {
   margin-bottom: 24px;
 }
 
+.error-notice {
+  border: 1px solid #fecaca;
+  background: #fef2f2;
+  color: #991b1b;
+  border-radius: 10px;
+  padding: 12px 16px;
+  font-size: 14px;
+  margin-bottom: 24px;
+}
+
 /* --- Summary cards --- */
 .summary-cards {
   display: grid;
@@ -440,6 +450,23 @@ body {
 .btn-primary:hover {
   background: var(--teal-dark-hover);
   border-color: var(--teal-dark-hover);
+}
+
+.btn-primary:disabled {
+  background: var(--teal-dark-hover);
+  border-color: var(--teal-dark-hover);
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.btn-primary:disabled:hover {
+  background: var(--teal-dark-hover);
+  border-color: var(--teal-dark-hover);
+}
+
+.btn-secondary:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
 }
 
 .btn-secondary {
