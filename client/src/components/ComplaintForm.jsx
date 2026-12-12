@@ -11,29 +11,40 @@ const INITIAL_FORM = {
 
 export default function ComplaintForm({ onSubmit, onCancel }) {
   const [formState, setFormState] = useState(INITIAL_FORM)
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [submitError, setSubmitError] = useState('')
 
   const updateField = (field) => (event) =>
     setFormState((prev) => ({ ...prev, [field]: event.target.value }))
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault()
+    if (isSubmitting) return
 
-    // Until the backend is connected, a submitted complaint is only added
-    // to the in-memory list in App and shown in the table.
-    const newComplaint = {
-      id: Date.now(),
+    const payload = {
       title: formState.title.trim(),
       description: formState.description.trim(),
       category: formState.category,
       location: formState.location.trim(),
       impact: formState.impact,
+      urgency: formState.urgency,
       priority: formState.urgency,
-      status: 'open',
-      date: new Date().toISOString().slice(0, 10),
     }
 
-    if (onSubmit) onSubmit(newComplaint)
-    setFormState(INITIAL_FORM)
+    setIsSubmitting(true)
+    setSubmitError('')
+
+    try {
+      if (onSubmit) await onSubmit(payload)
+      setFormState(INITIAL_FORM)
+    } catch (error) {
+      setSubmitError(
+        error?.message ||
+          'Failed to submit complaint. Please check the connection and try again.',
+      )
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   return (
@@ -43,10 +54,11 @@ export default function ComplaintForm({ onSubmit, onCancel }) {
         <p>Tell the maintenance team about an issue on campus.</p>
       </div>
 
-      <div className="sample-notice" role="note">
-        Sample mode — submissions are added to the list below for this demo
-        only and are not saved to a server yet.
-      </div>
+      {submitError && (
+        <div className="error-notice" role="alert">
+          {submitError}
+        </div>
+      )}
 
       <form className="form-card" onSubmit={handleSubmit}>
         <div className="form-grid">
@@ -141,11 +153,20 @@ export default function ComplaintForm({ onSubmit, onCancel }) {
         </div>
 
         <div className="form-actions">
-          <button type="button" className="btn-secondary" onClick={onCancel}>
+          <button
+            type="button"
+            className="btn-secondary"
+            onClick={onCancel}
+            disabled={isSubmitting}
+          >
             Cancel
           </button>
-          <button type="submit" className="btn-primary">
-            Submit Complaint
+          <button
+            type="submit"
+            className="btn-primary"
+            disabled={isSubmitting}
+          >
+            {isSubmitting ? 'Submitting...' : 'Submit Complaint'}
           </button>
         </div>
       </form>
