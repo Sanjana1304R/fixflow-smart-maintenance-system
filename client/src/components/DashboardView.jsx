@@ -22,10 +22,6 @@ export default function DashboardView({ complaints = [] }) {
         <p>Overview of maintenance complaints across the campus.</p>
       </div>
 
-      <div className="sample-notice" role="note">
-        Showing sample data — connect the backend to see live complaints.
-      </div>
-
       <section className="summary-cards" aria-label="Complaint summary">
         <div className="summary-card">
           <h3>Total Complaints</h3>
