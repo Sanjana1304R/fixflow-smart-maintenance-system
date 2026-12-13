@@ -22,6 +22,11 @@ export default function ComplaintsTable({
   statusFilter,
   onSearchChange,
   onStatusFilterChange,
+  editButtonLabel = 'Edit',
+  deleteButtonLabel = 'Delete',
+  hasActions = false,
+  onEdit,
+  onDelete,
 }) {
   const term = searchTerm.trim().toLowerCase()
 
@@ -78,12 +83,13 @@ export default function ComplaintsTable({
               <th>Priority</th>
               <th>Status</th>
               <th>Date</th>
+              {hasActions && <th className="actions-col">Actions</th>}
             </tr>
           </thead>
           <tbody>
             {filteredComplaints.length === 0 ? (
               <tr>
-                <td colSpan="6" className="no-data">
+                <td colSpan={hasActions ? 7 : 6} className="no-data">
                   No complaints match your search.
                 </td>
               </tr>
@@ -102,6 +108,24 @@ export default function ComplaintsTable({
                     </span>
                   </td>
                   <td>{formatDate(c.date)}</td>
+                  {hasActions && (
+                    <td className="actions-cell">
+                      <button
+                        type="button"
+                        className="btn-secondary table-action-btn"
+                        onClick={() => onEdit && onEdit(c)}
+                      >
+                        {editButtonLabel}
+                      </button>
+                      <button
+                        type="button"
+                        className="btn-secondary table-action-btn danger"
+                        onClick={() => onDelete && onDelete(c)}
+                      >
+                        {deleteButtonLabel}
+                      </button>
+                    </td>
+                  )}
                 </tr>
               ))
             )}

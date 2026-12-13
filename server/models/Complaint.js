@@ -12,13 +12,13 @@ const complaintSchema = new mongoose.Schema(
       type: String,
       required: [true, 'Complaint title is required'],
       trim: true,
-      maxlength: [120, 'Title cannot exceed 120 characters'],
+      minlength: [3, 'Title must be at least 3 characters'],
     },
     description: {
       type: String,
       required: [true, 'Complaint description is required'],
       trim: true,
-      maxlength: [2000, 'Description cannot exceed 2000 characters'],
+      minlength: [10, 'Description must be at least 10 characters'],
     },
     category: {
       type: String,
@@ -32,6 +32,7 @@ const complaintSchema = new mongoose.Schema(
       type: String,
       required: [true, 'Location is required'],
       trim: true,
+      minlength: [3, 'Location must be at least 3 characters'],
     },
     impact: {
       type: String,

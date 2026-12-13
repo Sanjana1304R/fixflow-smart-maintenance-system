@@ -50,6 +50,10 @@ function App() {
   const [error, setError] = useState('')
   const [allSearchTerm, setAllSearchTerm] = useState('')
   const [allStatusFilter, setAllStatusFilter] = useState('all')
+  const [editComplaint, setEditComplaint] = useState(null)
+  const [deleteComplaint, setDeleteComplaint] = useState(null)
+  const [isDeleting, setIsDeleting] = useState(false)
+  const [deleteError, setDeleteError] = useState('')
 
   useEffect(() => {
     let isCancelled = false
@@ -147,49 +151,205 @@ function App() {
     return createdComplaint
   }
 
+  const handleEdit = (complaint) => {
+    setError('')
+    setEditComplaint(complaint)
+    setActiveView('edit')
+  }
+
+  const handleCancelEdit = () => {
+    setEditComplaint(null)
+    setActiveView('all-complaints')
+  }
+
+  const handleSubmitEdit = async (payload) => {
+    if (!editComplaint) return
+
+    let response
+    try {
+      response = await fetch(`${API_BASE}/api/complaints/${editComplaint.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      })
+    } catch {
+      throw new Error(
+        `Could not connect to the backend at ${API_BASE}. ` +
+          'Make sure the server is running, then try again.',
+      )
+    }
+
+    const result = await parseJson(response)
+
+    if (!response.ok) {
+      throw new Error(
+        result?.message ||
+          `Failed to update complaint (HTTP ${response.status}). Please try again.`,
+      )
+    }
+
+    // Merge with the existing complaint first so fields omitted by a
+    // partial PUT response are preserved; force the correct id.
+    const updated = normalizeComplaint({
+      ...editComplaint,
+      ...(result?.data ?? result),
+      id: editComplaint.id,
+    })
+    setComplaints((prev) =>
+      prev.map((c) => (c.id === editComplaint.id ? updated : c)),
+    )
+    setEditComplaint(null)
+    setError('')
+    setActiveView('all-complaints')
+    return updated
+  }
+
+  const handleDelete = (complaint) => {
+    setDeleteComplaint(complaint)
+    setDeleteError('')
+    setActiveView('confirm-delete')
+  }
+
+  const handleCancelDelete = () => {
+    setDeleteComplaint(null)
+    setDeleteError('')
+    setActiveView('all-complaints')
+  }
+
+  const handleDeleteConfirm = async () => {
+    if (!deleteComplaint || isDeleting) return
+    setIsDeleting(true)
+    setDeleteError('')
+
+    try {
+      const response = await fetch(`${API_BASE}/api/complaints/${deleteComplaint.id}`, {
+        method: 'DELETE',
+      })
+      const result = await parseJson(response)
+
+      if (!response.ok) {
+        throw new Error(
+          result?.message ||
+            `Failed to delete complaint (HTTP ${response.status}). Please try again.`,
+        )
+      }
+
+      setComplaints((prev) => prev.filter((c) => c.id !== deleteComplaint.id))
+      setDeleteComplaint(null)
+      setActiveView('all-complaints')
+    } catch (err) {
+      setDeleteError(
+        err?.message ||
+          `Could not connect to the backend at ${API_BASE}. ` +
+            'Make sure the server is running, then try again.',
+      )
+    } finally {
+      setIsDeleting(false)
+    }
+  }
+
   return (
     <div className="app-container">
       <Sidebar activeView={activeView} onNavigate={setActiveView} />
 
       <main className="content">
-        {isLoading && (
+        {isLoading ? (
           <div className="sample-notice" role="status">
             Loading complaints...
           </div>
-        )}
+        ) : (
+          <>
+            {error && (
+              <div className="error-notice" role="alert">
+                {error}
+              </div>
+            )}
 
-        {!isLoading && error && (
-          <div className="error-notice" role="alert">
-            {error}
-          </div>
-        )}
+            {activeView === 'dashboard' && (
+              <DashboardView complaints={complaints} />
+            )}
 
-        {activeView === 'dashboard' && (
-          <DashboardView complaints={complaints} />
-        )}
+            {activeView === 'all-complaints' && (
+              <section>
+                <div className="page-header">
+                  <h1>All Complaints</h1>
+                  <p>Browse, search and filter every reported maintenance issue.</p>
+                </div>
+                <ComplaintsTable
+                  heading="All Complaints"
+                  complaints={complaints}
+                  searchTerm={allSearchTerm}
+                  statusFilter={allStatusFilter}
+                  onSearchChange={setAllSearchTerm}
+                  onStatusFilterChange={setAllStatusFilter}
+                  hasActions={true}
+                  onEdit={handleEdit}
+                  onDelete={handleDelete}
+                />
+              </section>
+            )}
 
-        {activeView === 'all-complaints' && (
-          <section>
-            <div className="page-header">
-              <h1>All Complaints</h1>
-              <p>Browse, search and filter every reported maintenance issue.</p>
-            </div>
-            <ComplaintsTable
-              heading="All Complaints"
-              complaints={complaints}
-              searchTerm={allSearchTerm}
-              statusFilter={allStatusFilter}
-              onSearchChange={setAllSearchTerm}
-              onStatusFilterChange={setAllStatusFilter}
-            />
-          </section>
-        )}
+            {activeView === 'edit' && (
+              <ComplaintForm
+                onSubmit={handleSubmitEdit}
+                onCancel={handleCancelEdit}
+                complaint={editComplaint}
+                mode="edit"
+                heading="Edit Complaint"
+                submitLabel="Update Complaint"
+              />
+            )}
 
-        {activeView === 'report' && (
-          <ComplaintForm
-            onSubmit={handleAddComplaint}
-            onCancel={() => setActiveView('dashboard')}
-          />
+            {activeView === 'confirm-delete' && (
+              <section>
+                <div className="page-header">
+                  <h1>Delete Complaint</h1>
+                  <p>
+                    Are you sure you want to delete{' '}
+                    <strong>{deleteComplaint?.title ?? 'this complaint'}</strong>?
+                  </p>
+                </div>
+
+                {deleteError && (
+                  <div className="error-notice" role="alert">
+                    {deleteError}
+                  </div>
+                )}
+
+                <div className="form-card">
+                  <p>This will permanently remove the complaint from the database.</p>
+                  <div className="form-actions">
+                    <button
+                      type="button"
+                      className="btn-secondary"
+                      onClick={handleCancelDelete}
+                      disabled={isDeleting}
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      className="btn-primary"
+                      onClick={handleDeleteConfirm}
+                      disabled={isDeleting}
+                    >
+                      {isDeleting ? 'Deleting...' : 'Delete Complaint'}
+                    </button>
+                  </div>
+                </div>
+              </section>
+            )}
+
+            {activeView === 'report' && (
+              <ComplaintForm
+                onSubmit={handleAddComplaint}
+                onCancel={() => setActiveView('dashboard')}
+                mode="create"
+                heading="Report Complaint"
+                submitLabel="Submit Complaint"
+              />
+            )}
+          </>
         )}
       </main>
     </div>

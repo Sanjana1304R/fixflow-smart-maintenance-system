@@ -9,8 +9,30 @@ const INITIAL_FORM = {
   urgency: '',
 }
 
-export default function ComplaintForm({ onSubmit, onCancel }) {
-  const [formState, setFormState] = useState(INITIAL_FORM)
+export default function ComplaintForm({
+  onSubmit,
+  onCancel,
+  complaint,
+  mode = 'create',
+  heading,
+  submitLabel,
+}) {
+  const isEditMode = mode === 'edit' && !!complaint
+
+  const [formState, setFormState] = useState(() => {
+    if (isEditMode) {
+      return {
+        title: complaint?.title ?? '',
+        description: complaint?.description ?? '',
+        category: complaint?.category ?? '',
+        location: complaint?.location ?? '',
+        impact: complaint?.impact ?? '',
+        urgency: complaint?.urgency ?? complaint?.priority ?? '',
+        status: complaint?.status ?? 'open',
+      }
+    }
+    return INITIAL_FORM
+  })
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState('')
 
@@ -21,37 +43,81 @@ export default function ComplaintForm({ onSubmit, onCancel }) {
     event.preventDefault()
     if (isSubmitting) return
 
+    setSubmitError('')
+
+    const title = formState.title.trim()
+    const description = formState.description.trim()
+    const location = formState.location.trim()
+
+    if (title.length < 3) {
+      setSubmitError('Complaint title must be at least 3 characters.')
+      return
+    }
+
+    if (!/\p{L}/u.test(title)) {
+      setSubmitError('Complaint title must contain letters.')
+      return
+    }
+
+    if (description.length < 10) {
+      setSubmitError('Description must be at least 10 characters.')
+      return
+    }
+
+    if (!/\p{L}/u.test(description)) {
+      setSubmitError('Description must contain letters.')
+      return
+    }
+
+    if (location.length < 3) {
+      setSubmitError('Location must be at least 3 characters.')
+      return
+    }
+
+    if (!/\p{L}/u.test(location)) {
+      setSubmitError('Location must contain letters.')
+      return
+    }
+
     const payload = {
-      title: formState.title.trim(),
-      description: formState.description.trim(),
+      title,
+      description,
       category: formState.category,
-      location: formState.location.trim(),
+      location,
       impact: formState.impact,
       urgency: formState.urgency,
       priority: formState.urgency,
     }
 
+    if (isEditMode && formState.status) {
+      payload.status = formState.status
+    }
+
     setIsSubmitting(true)
-    setSubmitError('')
 
     try {
       if (onSubmit) await onSubmit(payload)
-      setFormState(INITIAL_FORM)
+      if (!isEditMode) setFormState(INITIAL_FORM)
     } catch (error) {
       setSubmitError(
         error?.message ||
-          'Failed to submit complaint. Please check the connection and try again.',
+          'Failed to save complaint. Please check the connection and try again.',
       )
     } finally {
       setIsSubmitting(false)
     }
   }
 
+
   return (
     <section>
       <div className="page-header">
-        <h1>Report Complaint</h1>
-        <p>Tell the maintenance team about an issue on campus.</p>
+        <h1>{heading || (isEditMode ? 'Edit Complaint' : 'Report Complaint')}</h1>
+        <p>
+          {isEditMode
+            ? 'Update the complaint details below.'
+            : 'Tell the maintenance team about an issue on campus.'}
+        </p>
       </div>
 
       {submitError && (
@@ -150,6 +216,21 @@ export default function ComplaintForm({ onSubmit, onCancel }) {
               <option value="Low">Low</option>
             </select>
           </div>
+
+          {isEditMode && (
+            <div className="form-group">
+              <label htmlFor="complaint-status">Status</label>
+              <select
+                id="complaint-status"
+                value={formState.status ?? 'open'}
+                onChange={updateField('status')}
+              >
+                <option value="open">Open</option>
+                <option value="in-progress">In Progress</option>
+                <option value="resolved">Resolved</option>
+              </select>
+            </div>
+          )}
         </div>
 
         <div className="form-actions">
@@ -166,7 +247,9 @@ export default function ComplaintForm({ onSubmit, onCancel }) {
             className="btn-primary"
             disabled={isSubmitting}
           >
-            {isSubmitting ? 'Submitting...' : 'Submit Complaint'}
+            {isSubmitting
+              ? 'Saving...'
+              : submitLabel || (isEditMode ? 'Update Complaint' : 'Submit Complaint')}
           </button>
         </div>
       </form>
