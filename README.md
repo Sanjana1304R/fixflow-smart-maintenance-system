@@ -186,7 +186,13 @@ These are manual development checks, not a claim of a comprehensive automated te
 ### Delete Confirmation
 ![Delete Confirmation](screenshots/delete-confirmation.png)
 
-**Live demo:** Not deployed yet.
+## Live Demo
+
+The FixFlow application is deployed and accessible online.
+
+Live Demo: https://fixflow-smart-maintenance-system-cl.vercel.app/
+
+Backend API: https://fixflow-smart-maintenance-system.onrender.com/api/health
 
 ## AI-Assisted Development and Code0
 
@@ -227,13 +233,8 @@ Bug fixing and validation improvements were handled with limited AI assistance a
 ## Known Limitations
 
 - The application currently focuses on core complaint reporting and management.
-- User authentication and role-based access are not documented as implemented; do not assume they are available.
-- A live deployment/demo URL has not yet been added.
-- Screenshots have not yet been added to this repository.
+- User authentication and role-based access are not implemented.
 - Automated test coverage has not yet been established; the checks listed above were performed manually.
-
-Update this section if additional functionality is implemented before submission.
-
 ## Repository
 
 [FixFlow – GitHub repository](https://github.com/Sanjana1304R/fixflow-smart-maintenance-system)
